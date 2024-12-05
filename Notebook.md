@@ -1,6 +1,5 @@
 Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1RimiGtrMa7I82-9IPCuY3wDfB4ap_BUj#scrollTo=9vJ7PYJD71QH)
-```
-import pandas as pd
+```import pandas as pd
 
 # URL do arquivo no GitHub (substitua pela sua URL raw)
 url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
@@ -16,12 +15,7 @@ df = data.parse('amazon_uk_shoes_products_datase')
 
 # Visualizando as primeiras linhas
 df.head()
-
-
-
-
-
-
+::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
