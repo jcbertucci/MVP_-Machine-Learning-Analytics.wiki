@@ -536,6 +536,5 @@ print("\nAcurácia usando Pipeline:", accuracy_score(y_test, y_pipeline_pred))
 # Objetivo: Salvar o pipeline treinado para reuso futuro.
 joblib.dump(pipeline, 'sentiment_analysis_pipeline.pkl')
 print("\nModelo salvo como 'sentiment_analysis_pipeline.pkl'")
-
-
+```
 [Home](https://github.com/jcbertucci/MVP_-Machine-Learning-Analytics/wiki)
