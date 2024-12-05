@@ -1,5 +1,5 @@
-Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1Ti85Hy5l1V4HbS-v4dGBaeum_TekRqGT)
-[NOTEBOOK_GITHUB] (https://github.com/jcbertucci/MVP_-Machine-Learning-Analytics/blob/main/MVP_PUC_Machine_Learning.ipynb)
+Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1Ti85Hy5l1V4HbS-v4dGBaeum_TekRqGT) / /
+[NOTEBOOK_GITHUB](https://github.com/jcbertucci/MVP_-Machine-Learning-Analytics/blob/main/MVP_PUC_Machine_Learning.ipynb)
 ```# ========================================
 # Importação de Bibliotecas
 # ========================================
