@@ -1,381 +1,541 @@
 Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1RimiGtrMa7I82-9IPCuY3wDfB4ap_BUj#scrollTo=9vJ7PYJD71QH)
 ```
-# Instalar bibliotecas necessárias
-!pip install openpyxl
-!pip install -U kaleido
-!pip install plotly
-!pip install git+https://github.com/plotly/Kaleido.git
-!pip install scikit-learn
-
-import os
-import requests
 import pandas as pd
-from io import BytesIO
-from pyspark.sql import SparkSession
-from pyspark.sql.functions import col
-import plotly.express as px
-from plotly.graph_objects import Figure
-from kaleido.scopes.plotly import PlotlyScope
-from pyspark.sql.types import StringType
-from pyspark.sql.functions import count, when, isnull
 
-from sklearn.model_selection import train_test_split
-from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeClassifier
-from sklearn.metrics import accuracy_score, confusion_matrix, classification_report, roc_auc_score, roc_curve
-import seaborn as sns
+# URL do arquivo no GitHub (substitua pela sua URL raw)
+url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
+
+# Carregando o arquivo Excel do GitHub
+data = pd.ExcelFile(url)
+
+# Exibindo as planilhas disponíveis
+print("Planilhas disponíveis:", data.sheet_names)
+
+# Lendo a planilha específica (substitua pelo nome correto da planilha)
+df = data.parse('amazon_uk_shoes_products_datase')
+
+# Visualizando as primeiras linhas
+df.head()
+
+
+
+
+
+
+import pandas as pd
 import matplotlib.pyplot as plt
+import seaborn as sns
 
-# Verificar e criar diretório /mnt/data/ se necessário
-path = "/mnt/data/"
-if not os.path.exists(path):
-    os.makedirs(path)
-    print(f"Criando diretório {path}")
-else:
-    print(f"O diretório {path} já existe.")
+# URL do arquivo no GitHub (verifique a URL raw)
+url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
 
-# Função para baixar arquivos XLSX do GitHub
-def baixar_arquivo_github(url):
-    response = requests.get(url)
-    if response.status_code == 200:
-        data = BytesIO(response.content)
-        df = pd.read_excel(data, engine='openpyxl')
-        return df
-    else:
-        print("Erro ao baixar o arquivo: ", response.status_code)
-        return None
+# Carregando o arquivo Excel do GitHub
+data = pd.ExcelFile(url)
+df = data.parse('amazon_uk_shoes_products_datase')
 
-# URLs dos arquivos XLSX no GitHub
-url_dimcliente = 'https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimCliente.xlsx'
-url_dimestado = 'https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimEstados.xlsx'
-url_dimassinatura = 'https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimAssinatura.xlsx'
-url_datacallcenter = 'https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimDataCallCenter.xlsx'
-url_fatocancelamento = 'https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/Fato_Cancelamento.xlsx'
+# Verificando valores ausentes
+missing_values = df.isnull().sum()
+print("Valores ausentes em cada coluna:\n", missing_values)
 
-# Coleta
-# Baixar e carregar os arquivos XLSX
-dataframes = {
-    "DimCliente": baixar_arquivo_github(url_dimcliente),
-    "DimAssinatura": baixar_arquivo_github(url_dimassinatura),
-    "DimDataCallCenter": baixar_arquivo_github(url_datacallcenter),
-    "DimEstados": baixar_arquivo_github(url_dimestado),
-    "FatoCancelamento": baixar_arquivo_github(url_fatocancelamento)
+# Resumo estatístico das colunas numéricas
+print("\nResumo estatístico das colunas numéricas:")
+print(df.describe())
+
+# Histograma para a distribuição da "nota"
+plt.figure(figsize=(8, 5))
+sns.histplot(df['nota'], bins=5, kde=True, color='blue')
+plt.title('Distribuição das Notas')
+plt.xlabel('Notas')
+plt.ylabel('Frequência')
+plt.show()
+
+# Contagem de valores na coluna "compra verificada"
+if 'compra verificada' in df.columns:
+    plt.figure(figsize=(6, 4))
+    sns.countplot(x='compra verificada', data=df, palette='pastel')
+    plt.title('Contagem de Compras Verificadas')
+    plt.xlabel('Compra Verificada (1 = Sim, 0 = Não)')
+    plt.ylabel('Frequência')
+    plt.show()
+
+# Relação entre "nota" e "votos úteis"
+if 'votos úteis' in df.columns:
+    # Transformando "votos úteis" para um formato numérico
+    df['votos úteis'] = df['votos úteis'].fillna('0').str.extract('(\d+)').astype(float)
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(x='nota', y='votos úteis', data=df, color='green')
+    plt.title('Relação entre Notas e Votos Úteis')
+    plt.xlabel('Notas')
+    plt.ylabel('Votos Úteis')
+    plt.show()
+
+# Heatmap de valores ausentes
+plt.figure(figsize=(10, 6))
+sns.heatmap(df.isnull(), cbar=False, cmap='viridis', yticklabels=False)
+plt.title('Mapa de Valores Ausentes')
+plt.show()
+
+
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+
+# Display basic info and check for missing values
+print("Valores ausentes:\n", df.isnull().sum())
+
+# Preprocessing: Filter out neutral ratings (e.g., ratings == 3)
+df = df[df['nota'].notnull()]  # Ensure 'nota' column has no missing values
+df['sentiment'] = df['nota'].apply(lambda x: 'positive' if x >= 4 else ('negative' if x <= 2 else None))
+df = df[df['sentiment'].notnull()]
+
+# Remove missing or invalid rows for 'texto da avaliação'
+df = df[df['texto da avaliação'].notnull()]
+
+# Splitting dataset into training and test sets
+X = df['texto da avaliação']
+y = df['sentiment']
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+
+# Vectorization using TF-IDF
+vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+# Logistic Regression Model
+model = LogisticRegression(max_iter=1000, random_state=42)
+model.fit(X_train_vec, y_train)
+
+# Predictions
+y_pred = model.predict(X_test_vec)
+
+# Evaluation Metrics
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
+
+# Confusion Matrix
+conf_matrix = confusion_matrix(y_test, y_pred)
+plt.figure(figsize=(8, 6))
+sns.heatmap(conf_matrix, annot=True, fmt='d', cmap='Blues', xticklabels=['Negative', 'Positive'], yticklabels=['Negative', 'Positive'])
+plt.xlabel('Predicted')
+plt.ylabel('Actual')
+plt.title('Confusion Matrix')
+plt.show()
+
+# Feature importance (Top words)
+feature_names = vectorizer.get_feature_names_out()
+coef = model.coef_[0]
+top_features = np.argsort(coef)[-10:]
+plt.barh([feature_names[i] for i in top_features], coef[top_features])
+plt.title('Top Positive Sentiment Words')
+plt.xlabel('Importance')
+plt.show()
+
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
+
+# ========================================
+# 1. Carregamento do Dataset
+# ========================================
+# URL do arquivo no GitHub
+url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
+
+# Carregando o arquivo Excel
+data = pd.ExcelFile(url)
+
+# Exibindo as planilhas disponíveis
+print("Planilhas disponíveis:", data.sheet_names)
+
+# Lendo a planilha específica
+df = data.parse('amazon_uk_shoes_products_datase')
+
+# Visualizando as primeiras linhas
+print("Visualização inicial do dataset:")
+print(df.head())
+
+# ========================================
+# 2. Análise e Limpeza de Dados
+# ========================================
+# Verificando valores ausentes em cada coluna
+missing_values = df.isnull().sum()
+print("\nValores ausentes:\n", missing_values)
+
+# Resumo estatístico das colunas numéricas
+print("\nResumo estatístico das colunas numéricas:")
+print(df.describe())
+
+# ========================================
+# 3. Exploração Inicial dos Dados
+# ========================================
+
+# Histograma para a distribuição da "nota"
+plt.figure(figsize=(8, 5))
+sns.histplot(df['nota'], bins=5, kde=True, color='blue')
+plt.title('Distribuição das Notas')
+plt.xlabel('Notas')
+plt.ylabel('Frequência')
+plt.show()
+
+# Contagem de valores na coluna "compra verificada"
+if 'compra verificada' in df.columns:
+    plt.figure(figsize=(6, 4))
+    sns.countplot(x='compra verificada', data=df, palette='pastel')
+    plt.title('Contagem de Compras Verificadas')
+    plt.xlabel('Compra Verificada (1 = Sim, 0 = Não)')
+    plt.ylabel('Frequência')
+    plt.show()
+
+# Relação entre "nota" e "votos úteis"
+if 'votos úteis' in df.columns:
+    df['votos úteis'] = df['votos úteis'].fillna('0').str.extract('(\d+)').astype(float)
+    plt.figure(figsize=(8, 5))
+    sns.scatterplot(x='nota', y='votos úteis', data=df, color='green')
+    plt.title('Relação entre Notas e Votos Úteis')
+    plt.xlabel('Notas')
+    plt.ylabel('Votos Úteis')
+    plt.show()
+
+# Heatmap de valores ausentes
+plt.figure(figsize=(10, 6))
+sns.heatmap(df.isnull(), cbar=False, cmap='viridis', yticklabels=False)
+plt.title('Mapa de Valores Ausentes')
+plt.show()
+
+# ========================================
+# 4. Preparação para Classificação Sentimental
+# ========================================
+# Filtrar avaliações neutras (nota == 3 não será considerada)
+df = df[df['nota'].notnull()]
+df['sentiment'] = df['nota'].apply(lambda x: 'positive' if x >= 4 else ('negative' if x <= 2 else None))
+df = df[df['sentiment'].notnull()]
+
+# Remover linhas com textos ausentes
+df = df[df['texto da avaliação'].notnull()]
+
+# Verificar os dados preparados
+print("\nDados após a preparação para classificação:")
+print(df[['nota', 'sentiment', 'texto da avaliação']].head())
+
+# ========================================
+# 5. Divisão dos Dados em Treino e Teste
+# ========================================
+# Separando texto (X) e rótulos (y)
+X = df['texto da avaliação']
+y = df['sentiment']
+
+# Divisão dos dados
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+print("\nDivisão concluída: {} exemplos de treino e {} de teste.".format(len(X_train), len(X_test)))
+
+# ========================================
+# 6. Vetorização dos Textos (TF-IDF)
+# ========================================
+vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+# ========================================
+# 7. Treinamento do Modelo (Regressão Logística)
+# ========================================
+model = LogisticRegression(max_iter=1000, random_state=42)
+model.fit(X_train_vec, y_train)
+print("\nModelo treinado com sucesso!")
+
+# ========================================
+# 8. Avaliação do Modelo
+# ========================================
+# Previsões no conjunto de teste
+y_pred = model.predict(X_test_vec)
+
+# Acurácia
+accuracy = accuracy_score(y_test, y_pred)
+print("\nAcurácia do Modelo:", accuracy)
+
+# Relatório de Classificação
+print("\nRelatório de Classificação:\n", classification_report(y_test, y_pred))
+
+# Matriz de Confusão
+conf_matrix = confusion_matrix(y_test, y_pred)
+plt.figure(figsize=(8, 6))
+sns.heatmap(conf_matrix, annot=True, fmt='d', cmap='Blues', xticklabels=['Negative', 'Positive'], yticklabels=['Negative', 'Positive'])
+plt.xlabel('Predito')
+plt.ylabel('Real')
+plt.title('Matriz de Confusão')
+plt.show()
+
+# ========================================
+# 9. Palavras Mais Impactantes
+# ========================================
+# Analisando a importância das palavras
+feature_names = vectorizer.get_feature_names_out()
+coef = model.coef_[0]
+
+# Principais palavras positivas
+top_positive = np.argsort(coef)[-10:]
+plt.barh([feature_names[i] for i in top_positive], coef[top_positive], color='green')
+plt.title('Palavras Mais Impactantes para Sentimentos Positivos')
+plt.xlabel('Importância')
+plt.show()
+
+
+from sklearn.model_selection import GridSearchCV
+
+# Configurando os hiperparâmetros para otimização
+param_grid = {
+    'C': [0.1, 1, 10],  # Parâmetro de regularização
+    'solver': ['liblinear', 'lbfgs']  # Algoritmos de otimização
 }
 
-# Inicializar sessão do Spark
-spark = SparkSession.builder.appName("DataWarehouseProject").getOrCreate()
+# Otimização com GridSearchCV
+grid_search = GridSearchCV(LogisticRegression(max_iter=1000, random_state=42), param_grid, cv=5, scoring='accuracy')
+grid_search.fit(X_train_vec, y_train)
 
-# Carga 1
-# Converter para Spark DataFrame e criar views temporárias
-for name, df in dataframes.items():
-    if df is not None:
-        df.columns = df.columns.str.strip()  # Remover espaços extras dos nomes das colunas
-        spark_df = spark.createDataFrame(df)
-        spark_df.createOrReplaceTempView(name)
-        print(f"Esquema da tabela {name}:")
-        spark_df.printSchema()  # Imprimir o esquema da tabela
-    else:
-        print(f"Erro ao carregar a tabela {name}")
+# Melhor modelo e parâmetros
+best_model = grid_search.best_estimator_
+print("Melhores hiperparâmetros:", grid_search.best_params_)
 
-# Exibir as tabelas carregadas
-spark.sql("SHOW TABLES").show()
+# Reavaliando o modelo otimizado
+y_pred_optimized = best_model.predict(X_test_vec)
+print("Acurácia (modelo otimizado):", accuracy_score(y_test, y_pred_optimized))
+print("\nRelatório de Classificação (modelo otimizado):\n", classification_report(y_test, y_pred_optimized))
 
-# Inferir chaves primárias e estrangeiras
-def inferir_chaves(tabelas):
-    chaves_primarias = {}
-    chaves_estrangeiras = {}
 
-    for tabela in tabelas:
-        df = spark.table(tabela)
-        # Inferir chave primária
-        primary_keys = [col for col in df.columns if col.lower().endswith('id') and 'clienteid' in col.lower()]
-        if len(primary_keys) == 1:
-            chaves_primarias[tabela] = primary_keys[0]
+# Avaliação no conjunto de treinamento
+train_accuracy = accuracy_score(y_train, best_model.predict(X_train_vec))
+test_accuracy = accuracy_score(y_test, y_pred_optimized)
 
-        # Inferir chaves estrangeiras
-        foreign_keys = [col for col in df.columns if col.lower().endswith('id') and col not in primary_keys]
-        if foreign_keys:
-            chaves_estrangeiras[tabela] = foreign_keys
+print("Acurácia no conjunto de treinamento:", train_accuracy)
+print("Acurácia no conjunto de teste:", test_accuracy)
 
-    return chaves_primarias, chaves_estrangeiras
+if train_accuracy > test_accuracy + 0.05:
+    print("Possível overfitting detectado.")
 
-# Listar as tabelas carregadas
-tabelas_carregadas = [row.tableName for row in spark.sql("SHOW TABLES").collect()]
-chaves_primarias, chaves_estrangeiras = inferir_chaves(tabelas_carregadas)
 
-print("Chaves Primárias:", chaves_primarias)
-print("Chaves Estrangeiras:", chaves_estrangeiras)
+from sklearn.metrics import roc_curve, auc
 
-for table_name in ["DimCliente", "DimEstados", "DimAssinatura", "DimDataCallCenter", "FatoCancelamento"]:
-    df = spark.sql(f"SELECT * FROM {table_name}")
-    print(f"Análise de qualidade de dados para a tabela {table_name}:")
+# Calculando a curva ROC
+y_test_prob = best_model.predict_proba(X_test_vec)[:, 1]
+fpr, tpr, thresholds = roc_curve(y_test, y_test_prob, pos_label='positive')
+roc_auc = auc(fpr, tpr)
 
-    # Estatísticas descritivas
-    print("Estatísticas descritivas:")
-    df.describe().show()
-
-    # Verificar valores nulos
-    print("Valores nulos por coluna:")
-    for col in df.columns:
-        null_count = df.filter(df[col].isNull()).count()
-        if null_count > 0:
-            print(f"{col}: {null_count} valores nulos")
-        else:
-            print(f"{col}: sem valores nulos")
-
-    # Verificar duplicatas
-    print("Número de registros duplicados:")
-    duplicate_count = df.count() - df.dropDuplicates().count()
-    print(f"{duplicate_count} registros duplicados")
-
-    # Análise de dados categóricos
-    print("Distribuição de valores categóricos:")
-    for col in df.columns:
-        if df.schema[col].dataType == StringType():
-            df.groupBy(col).count().show(truncate=False)
-
-    print("\n" + "-"*50 + "\n")
-
-# Carregar os dados da tabela combinada para análise em pandas
-df_combined = spark.sql("""
-    SELECT 
-        f.ClienteID, f.ligacoes_callcenter, f.Dias_de_atraso, f.meses_ultima_interacao, f.cancelou, f.DataCancelamento,
-        f.`Motivo Cancelamento` AS MotivoCancelamento, f.Investimento,
-        c.Idade, c.sexo, c.Assinatura, c.TipoAssinatura, c.TipoPlano, c.DataAssinatura, c.tempo_como_assin,
-        a.assinatura AS assinatura_nome, a.duracao_contrato, a.TipoPlano AS plano_tipo, a.Mensal, a.ValorPlano,
-        e.Estados, e.UF,
-        d.DataLigacao
-    FROM FatoCancelamento f
-    LEFT JOIN DimCliente c ON f.ClienteID = c.ClienteID
-    LEFT JOIN DimAssinatura a ON c.AssinID = a.AssinID
-    LEFT JOIN DimEstados e ON c.EstadoID = e.EstadoID
-    LEFT JOIN DimDataCallCenter d ON f.ClienteID = d.ClienteID
-""")
-
-# Carga final
-# Salvar os dados combinados em um destino final
-df_combined.write.mode("overwrite").parquet("/mnt/data/final_combined_data.parquet")
-
-# Convertendo para pandas DataFrame para análise
-df_combined = df_combined.toPandas()
-
-# Exibição da distribuição geral de cancelamento
-print("Distribuição geral de cancelamento:")
-display(df_combined['cancelou'].value_counts(normalize=True))
-print("\n" + "-"*50 + "\n")
-
-# Aplicando filtros de limpeza de dados
-df_combined = df_combined[df_combined['duracao_contrato'] != "Monthly"]
-df_combined = df_combined[df_combined['Mensal'] < 120]
-df_combined = df_combined[df_combined['Investimento'] < 1000]
-df_combined = df_combined[df_combined['ligacoes_callcenter'] < 5]
-df_combined = df_combined[df_combined['Dias_de_atraso'] <= 20]
-df_combined = df_combined[df_combined['Idade'] <= 50]
-df_combined = df_combined[df_combined['meses_ultima_interacao'] <= 15]
-print("Distribuição de cancelamento após aplicar medidas:")
-display(df_combined['cancelou'].value_counts(normalize=True))
-
-# Amostrar os dados para evitar exceder o limite de tamanho
-df_sample = df_combined.sample(n=1000, random_state=1)  # Ajuste o número conforme necessário
-
-# Inicializar PlotlyScope
-scope = PlotlyScope(
-    plotlyjs="https://cdn.plot.ly/plotly-latest.min.js",
-)
-
-# Gerar histogramas para cada coluna e salvar usando PlotlyScope
-for coluna in df_sample.columns:
-    if coluna != 'cancelou':  # Evitar gerar histograma para a própria coluna 'cancelou'
-        grafico = px.histogram(df_sample, x=coluna, color='cancelou', title=f'Histograma de {coluna} por Churn')
-        fig = Figure(data=grafico.data, layout=grafico.layout)
-        with open(f"/mnt/data/histogram_{coluna}.png", "wb") as f:
-            f.write(scope.transform(fig, format="png"))
-        grafico.show()
-
-print("Análise e gráficos salvos com sucesso.")
-
-# Preparação dos dados para os modelos de Regressão Logística e Árvore de Decisão
-# Selecionar as colunas relevantes para a predição
-colunas_relevantes = [
-    'ligacoes_callcenter', 'Dias_de_atraso', 'meses_ultima_interacao', 'Investimento', 'Idade', 'sexo', 
-    'TipoAssinatura', 'TipoPlano', 'tempo_como_assin', 'duracao_contrato', 'Mensal', 'ValorPlano', 'Estados', 'UF'
-]
-df_model = df_combined[colunas_relevantes + ['cancelou']]
-
-# Converter variáveis categóricas em variáveis dummy
-df_model = pd.get_dummies(df_model, columns=['sexo', 'TipoAssinatura', 'TipoPlano', 'duracao_contrato', 'Estados', 'UF'], drop_first=True)
-
-# Separar variáveis independentes (X) e dependentes (y)
-X = df_model.drop('cancelou', axis=1)
-y = df_model['cancelou']
-
-# Dividir os dados em conjunto de treinamento e teste
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
-
-# Treinar o modelo de Regressão Logística
-modelo_lr = LogisticRegression(max_iter=1000)
-modelo_lr.fit(X_train, y_train)
-
-# Fazer previsões com Regressão Logística
-y_pred_lr = modelo_lr.predict(X_test)
-
-# Avaliar o modelo de Regressão Logística
-print("Acurácia Regressão Logística:", accuracy_score(y_test, y_pred_lr))
-print("Relatório de Classificação Regressão Logística:")
-print(classification_report(y_test, y_pred_lr))
-
-# Matriz de confusão Regressão Logística
-matriz_confusao_lr = confusion_matrix(y_test, y_pred_lr)
-sns.heatmap(matriz_confusao_lr, annot=True, fmt='d', cmap='Blues')
-plt.xlabel('Previsto')
-plt.ylabel('Real')
-plt.title('Matriz de Confusão - Regressão Logística')
+# Plotando a curva ROC
+plt.figure(figsize=(8, 6))
+plt.plot(fpr, tpr, color='blue', label=f'ROC Curve (AUC = {roc_auc:.2f})')
+plt.plot([0, 1], [0, 1], color='gray', linestyle='--')
+plt.title('Curva ROC')
+plt.xlabel('Taxa de Falsos Positivos (FPR)')
+plt.ylabel('Taxa de Verdadeiros Positivos (TPR)')
+plt.legend(loc="lower right")
 plt.show()
 
-# Curva ROC para Regressão Logística
-fpr, tpr, _ = roc_curve(y_test, modelo_lr.predict_proba(X_test)[:,1])
-roc_auc = roc_auc_score(y_test, y_pred_lr)
-plt.plot(fpr, tpr, label='Curva ROC (área = %0.2f)' % roc_auc)
-plt.plot([0, 1], [0, 1], 'k--')
+
+from sklearn.pipeline import Pipeline
+
+# Criando o pipeline
+pipeline = Pipeline([
+    ('vectorizer', TfidfVectorizer(stop_words='english', max_features=5000)),
+    ('classifier', LogisticRegression(max_iter=1000, random_state=42, C=grid_search.best_params_['C'], solver=grid_search.best_params_['solver']))
+])
+
+# Treinando o pipeline
+pipeline.fit(X_train, y_train)
+
+# Avaliando o pipeline
+y_pipeline_pred = pipeline.predict(X_test)
+print("Acurácia (Pipeline):", accuracy_score(y_test, y_pipeline_pred))
+
+
+import joblib
+
+# Salvando o pipeline treinado
+joblib.dump(pipeline, 'sentiment_analysis_pipeline.pkl')
+
+# Para carregar no futuro
+# pipeline = joblib.load('sentiment_analysis_pipeline.pkl')
+
+
+# ========================================
+# Importação de Bibliotecas
+# ========================================
+# Importa as bibliotecas necessárias para manipulação de dados, visualização, modelagem e salvamento.
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.model_selection import train_test_split, GridSearchCV
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, roc_curve, auc
+from sklearn.pipeline import Pipeline
+import joblib
+
+# ========================================
+# 1. Carregamento do Dataset
+# ========================================
+# Objetivo: Carregar os dados de avaliações para análise e modelagem.
+url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
+
+data = pd.ExcelFile(url)  # Lê o arquivo Excel
+df = data.parse('amazon_uk_shoes_products_datase')  # Lê a aba específica do arquivo Excel
+
+# Verificar planilhas disponíveis e visualizar as primeiras linhas do dataset.
+print("Planilhas disponíveis:", data.sheet_names)
+print("\nVisualização inicial do dataset:")
+print(df.head())
+
+# ========================================
+# 2. Análise e Limpeza de Dados
+# ========================================
+# Objetivo: Limpar os dados e preparar o dataset para análise.
+# - Identifica valores ausentes.
+# - Cria os rótulos de sentimentos (positivo/negativo).
+# - Remove valores neutros e textos ausentes.
+print("\nValores ausentes por coluna:\n", df.isnull().sum())
+print("\nResumo estatístico:\n", df.describe())
+
+# Criar rótulos de sentimento com base nas notas
+df = df[df['nota'].notnull()]
+df['sentiment'] = df['nota'].apply(lambda x: 'positive' if x >= 4 else ('negative' if x <= 2 else None))
+df = df[df['sentiment'].notnull()]  # Remove notas neutras
+
+# Remove linhas com textos ausentes
+df = df[df['texto da avaliação'].notnull()]
+print("\nDados após limpeza e criação de rótulos:")
+print(df[['nota', 'sentiment', 'texto da avaliação']].head())
+
+# ========================================
+# 3. Visualizações Exploratórias
+# ========================================
+# Objetivo: Explorar a distribuição de dados e características importantes.
+# Histograma para analisar a distribuição das notas.
+plt.figure(figsize=(8, 5))
+sns.histplot(df['nota'], bins=5, kde=True, color='blue')
+plt.title('Distribuição das Notas')
+plt.xlabel('Notas')
+plt.ylabel('Frequência')
+plt.show()
+
+# Contagem de compras verificadas
+if 'compra verificada' in df.columns:
+    plt.figure(figsize=(6, 4))
+    sns.countplot(x='compra verificada', data=df, palette='pastel')
+    plt.title('Contagem de Compras Verificadas')
+    plt.xlabel('Compra Verificada')
+    plt.ylabel('Frequência')
+    plt.show()
+
+# Heatmap para verificar valores ausentes
+plt.figure(figsize=(10, 6))
+sns.heatmap(df.isnull(), cbar=False, cmap='viridis', yticklabels=False)
+plt.title('Mapa de Valores Ausentes')
+plt.show()
+
+# ========================================
+# 4. Divisão do Dataset
+# ========================================
+# Objetivo: Dividir o dataset em treino (80%) e teste (20%).
+X = df['texto da avaliação']  # Dados de entrada (texto)
+y = df['sentiment']  # Rótulos de saída (positivo/negativo)
+
+# Divide o dataset em conjuntos de treino e teste
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
+print(f"\nTamanho do conjunto de treinamento: {len(X_train)}")
+print(f"Tamanho do conjunto de teste: {len(X_test)}")
+
+# ========================================
+# 5. Vetorização dos Textos
+# ========================================
+# Objetivo: Converter os textos em representações numéricas usando TF-IDF.
+vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+# ========================================
+# 6. Treinamento e Avaliação do Modelo
+# ========================================
+# Objetivo: Treinar o modelo inicial e avaliar o desempenho básico.
+model = LogisticRegression(max_iter=1000, random_state=42)
+model.fit(X_train_vec, y_train)
+
+# Faz previsões no conjunto de teste
+y_pred = model.predict(X_test_vec)
+
+# Avaliação do modelo inicial
+print("\nAcurácia do Modelo:", accuracy_score(y_test, y_pred))
+print("\nRelatório de Classificação:\n", classification_report(y_test, y_pred))
+
+# Matriz de confusão para análise detalhada
+conf_matrix = confusion_matrix(y_test, y_pred)
+plt.figure(figsize=(8, 6))
+sns.heatmap(conf_matrix, annot=True, fmt='d', cmap='Blues', xticklabels=['Negative', 'Positive'], yticklabels=['Negative', 'Positive'])
+plt.title('Matriz de Confusão')
+plt.xlabel('Predito')
+plt.ylabel('Real')
+plt.show()
+
+# ========================================
+# 7. Otimização de Hiperparâmetros
+# ========================================
+# Objetivo: Melhorar o desempenho ajustando os parâmetros do modelo.
+param_grid = {'C': [0.1, 1, 10], 'solver': ['liblinear', 'lbfgs']}
+grid_search = GridSearchCV(LogisticRegression(max_iter=1000, random_state=42), param_grid, cv=5, scoring='accuracy')
+grid_search.fit(X_train_vec, y_train)
+
+# Avaliar o modelo otimizado
+best_model = grid_search.best_estimator_
+y_pred_optimized = best_model.predict(X_test_vec)
+print("\nMelhores hiperparâmetros:", grid_search.best_params_)
+print("\nAcurácia após otimização:", accuracy_score(y_test, y_pred_optimized))
+
+# ========================================
+# 8. Avaliação Avançada (Curva ROC)
+# ========================================
+# Objetivo: Avaliar a capacidade do modelo de distinguir entre classes.
+y_test_prob = best_model.predict_proba(X_test_vec)[:, 1]
+fpr, tpr, thresholds = roc_curve(y_test, y_test_prob, pos_label='positive')
+roc_auc = auc(fpr, tpr)
+
+# Curva ROC
+plt.figure(figsize=(8, 6))
+plt.plot(fpr, tpr, label=f'ROC Curve (AUC = {roc_auc:.2f})', color='blue')
+plt.plot([0, 1], [0, 1], linestyle='--', color='gray')
+plt.title('Curva ROC')
 plt.xlabel('Taxa de Falsos Positivos')
 plt.ylabel('Taxa de Verdadeiros Positivos')
-plt.title('Curva ROC - Regressão Logística')
-plt.legend(loc='lower right')
+plt.legend()
 plt.show()
 
-# Treinar o modelo de Árvore de Decisão
-modelo_dt = DecisionTreeClassifier(random_state=42)
-modelo_dt.fit(X_train, y_train)
+# ========================================
+# 9. Implementação com Pipeline
+# ========================================
+# Objetivo: Criar um pipeline para integrar vetorização e modelo.
+pipeline = Pipeline([
+    ('vectorizer', TfidfVectorizer(stop_words='english', max_features=5000)),
+    ('classifier', LogisticRegression(max_iter=1000, random_state=42, C=grid_search.best_params_['C'], solver=grid_search.best_params_['solver']))
+])
 
-# Fazer previsões com Árvore de Decisão
-y_pred_dt = modelo_dt.predict(X_test)
+pipeline.fit(X_train, y_train)
+y_pipeline_pred = pipeline.predict(X_test)
+print("\nAcurácia usando Pipeline:", accuracy_score(y_test, y_pipeline_pred))
 
-# Avaliar o modelo de Árvore de Decisão
-print("Acurácia Árvore de Decisão:", accuracy_score(y_test, y_pred_dt))
-print("Relatório de Classificação Árvore de Decisão:")
-print(classification_report(y_test, y_pred_dt))
+# ========================================
+# 10. Salvando o Modelo Treinado
+# ========================================
+# Objetivo: Salvar o pipeline treinado para reuso futuro.
+joblib.dump(pipeline, 'sentiment_analysis_pipeline.pkl')
+print("\nModelo salvo como 'sentiment_analysis_pipeline.pkl'")
 
-# Matriz de confusão Árvore de Decisão
-matriz_confusao_dt = confusion_matrix(y_test, y_pred_dt)
-sns.heatmap(matriz_confusao_dt, annot=True, fmt='d', cmap='Blues')
-plt.xlabel('Previsto')
-plt.ylabel('Real')
-plt.title('Matriz de Confusão - Árvore de Decisão')
-plt.show()
-
-# Curva ROC para Árvore de Decisão
-fpr, tpr, _ = roc_curve(y_test, modelo_dt.predict_proba(X_test)[:,1])
-roc_auc = roc_auc_score(y_test, y_pred_dt)
-plt.plot(fpr, tpr, label='Curva ROC (área = %0.2f)' % roc_auc)
-plt.plot([0, 1], [0, 1], 'k--')
-plt.xlabel('Taxa de Falsos Positivos')
-plt.ylabel('Taxa de Verdadeiros Positivos')
-plt.title('Curva ROC - Árvore de Decisão')
-plt.legend(loc='lower right')
-plt.show()
-
-# Prever clientes com maior potencial de cancelamento usando o modelo de Árvore de Decisão
-# Reconstruir df_model para garantir que todas as colunas estejam presentes
-df_model = df_combined[colunas_relevantes + ['cancelou']]
-df_model = pd.get_dummies(df_model, columns=['sexo', 'TipoAssinatura', 'TipoPlano', 'duracao_contrato', 'Estados', 'UF'], drop_first=True)
-
-# Prever probabilidades de cancelamento
-df_combined['proba_cancelamento'] = modelo_dt.predict_proba(df_model.drop('cancelou', axis=1))[:, 1]
-
-# Selecionar clientes com potencial de cancelamento acima de 0.8 e remover duplicatas
-clientes_com_potencial_de_cancelamento = df_combined[df_combined['proba_cancelamento'] > 0.8]
-clientes_unicos = clientes_com_potencial_de_cancelamento.drop_duplicates(subset='ClienteID')
-
-# Classificar pelo potencial de cancelamento e exibir os 10 principais
-top_clientes = clientes_unicos[['ClienteID', 'proba_cancelamento']].sort_values(by='proba_cancelamento', ascending=False).head(10)
-print("Top 10 clientes com maior potencial de cancelamento:")
-display(top_clientes)
-
-# Gerar lista de IDs dos top clientes
-top_clientes_ids = top_clientes['ClienteID'].tolist()
-
-# Criar a view temporária para df_combined no Spark
-spark_df_combined = spark.createDataFrame(df_combined)
-spark_df_combined.createOrReplaceTempView("df_combined_view")
-
-# Gerar o SQL para obter as informações detalhadas dos top clientes sem duplicidade
-query = f"""
-WITH RankedClients AS (
-    SELECT 
-        f.ClienteID, 
-        c.AssinID, 
-        c.EstadoID,
-        f.ligacoes_callcenter, 
-        f.Dias_de_atraso, 
-        f.meses_ultima_interacao, 
-        f.cancelou, 
-        f.DataCancelamento,
-        f.MotivoCancelamento, 
-        f.Investimento,
-        c.Idade, 
-        c.sexo, 
-        c.Assinatura, 
-        c.TipoAssinatura, 
-        c.TipoPlano, 
-        c.DataAssinatura, 
-        c.tempo_como_assin,
-        a.assinatura AS assinatura_nome, 
-        a.duracao_contrato, 
-        a.TipoPlano AS plano_tipo, 
-        a.Mensal, 
-        a.ValorPlano,
-        e.Estados, 
-        e.UF,
-        d.DataLigacao,
-        f.proba_cancelamento,
-        ROW_NUMBER() OVER (PARTITION BY f.ClienteID ORDER BY f.proba_cancelamento DESC) as row_num
-    FROM df_combined_view f
-    LEFT JOIN DimCliente c ON f.ClienteID = c.ClienteID
-    LEFT JOIN DimAssinatura a ON c.AssinID = a.AssinID
-    LEFT JOIN DimEstados e ON c.EstadoID = e.EstadoID
-    LEFT JOIN DimDataCallCenter d ON f.ClienteID = d.ClienteID
-    WHERE f.ClienteID IN ({','.join(map(str, top_clientes_ids))})
-)
-SELECT * FROM RankedClients WHERE row_num = 1
-"""
-
-# Executar a consulta e exibir os resultados
-top_clientes_info = spark.sql(query)
-top_clientes_info.show()
-
-# Converter os resultados do Spark DataFrame para um Pandas DataFrame
-top_clientes_info_pandas = top_clientes_info.toPandas()
-
-# Estilizar a tabela usando Pandas
-styled_table = top_clientes_info_pandas.style.set_table_styles(
-    [{'selector': 'th', 'props': [('font-weight', 'bold'), ('background-color', '#f2f2f2')]}]
-).set_properties(**{
-    'background-color': '#ffffff',
-    'color': 'black',
-    'border-color': 'black',
-    'border-width': '1px',
-    'border-style': 'solid',
-    'border-collapse': 'collapse',
-}).set_caption('Top 10 Clientes com Maior Potencial de Cancelamento')
-
-# Exibir a tabela estilizada
-display(HTML(styled_table.render()))
-```
-```
-correlation_matrix = df_combined.corr()
-print(correlation_matrix['cancelou'].sort_values(ascending=False))
-``` 
-
-```
-df_estado_churn = df_combined.groupby('Estados')['cancelou'].mean().reset_index()
-fig_estado = px.bar(df_estado_churn, x='Estados', y='cancelou', title='Taxa de Churn por Estado')
-fig_estado.show()
-```
-```
-df_motivo_cancelamento = df_combined['MotivoCancelamento'].value_counts().reset_index()
-df_motivo_cancelamento.columns = ['MotivoCancelamento', 'NumeroCancelamentos']
-fig_motivo = px.bar(df_motivo_cancelamento, x='MotivoCancelamento', y='NumeroCancelamentos', title='Motivos de Cancelamento')
-fig_motivo.show()
-```
 
 [Home](https://github.com/jcbertucci/MVP_-Machine-Learning-Analytics/wiki)
