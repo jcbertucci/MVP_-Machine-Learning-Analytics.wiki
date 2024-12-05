@@ -1,63 +1,114 @@
-# MVP - Machine Learning 
-## Classificação Sentimental com Machine Learning
+# Classificação Sentimental com Machine Learning
 
-## Objetivo
-Este projeto utiliza **Machine Learning** para realizar a **classificação sentimental** de avaliações de produtos. A seguir, detalhamos cada etapa da análise, desde o carregamento dos dados até o treinamento e avaliação do modelo.
+## **Definição do Problema**
 
+### **Qual é a descrição do problema?**
+Construir um modelo de machine learning capaz de classificar sentimentos (positivos ou negativos) a partir de textos de avaliações de produtos. Isso é útil para empresas de e-commerce entenderem a percepção dos clientes sobre produtos e serviços.
 
-### Nesta documentação você poderá navegar detalhadamente no pipeline,  terá acesso ao **Código Comentado**, ao  **Notebook** e **Código Completo**.<br>
- O Pipeline feito no **Databricks Community**.<br> Possui: COLETA, MODELAGEM, CARGA E ANÁLISE.<br>
-***
-### Veja o Notebook executado:  >>>> Clique no Link >>> [NOTEBOOK](https://databricks-prod-cloudfront.cloud.databricks.com/public/4027ec902e239c93eaaa8714f173bcfc/2119130910003572/3608314656485938/1632602246551414/latest.html)<br>
-***
-### No código você irá encontrar blocos com as seguintes funções: 
+### **Premissas ou hipóteses sobre o problema**
+1. **Premissas:**
+   - Avaliações com notas altas (≥ 4) refletem sentimentos positivos.
+   - Avaliações com notas baixas (≤ 2) refletem sentimentos negativos.
+   - A análise textual fornece informações suficientes para classificar corretamente o sentimento.
+2. **Hipóteses:**
+   - O modelo pode generalizar bem para novos dados.
+   - A combinação de vetorização (TF-IDF) e Regressão Logística fornece uma baseline confiável.
 
-  1. Tratamento de ambiente e Importações Necessárias.
-  2. Coleta.
-  3. Esquema das tabelas.
-  4. Análises de PK e FK.
-  5. Distribuição de Valores Categóricos.
-  6. Primeira Carga com Spark.
-  7. Análise de Qualidade de Dados.
-  8. JOINs.
-  9. Carga Final.
-  10. Análises de Cancelamento por Atributo, com display de percentual de cancelamento, com filtro e sem filtro.
-  11. Análises Preditivas e ML
-  12. Prever clientes com maior potencial de cancelamento usando o modelo de Árvore de Decisão
-  13. Análise de Correlação (Resposta 1)
-  14. Análise Temporal (Resposta 2)
-  15. Análise de Distribuição de taxa de cancelamento (Resposta 1)
-  16. Matriz de Confusão
-  17. Curva ROC
-  18. Top 10 clientes com maior probabilidade de cancelar
-  19. 'SELECT' dos Top 10 Clientes
+### **Restrições ou condições impostas para selecionar os dados**
+- Dataset obtido de repositório público no GitHub.
+- Apenas avaliações com notas ≥ 4 ou ≤ 2 foram usadas, descartando notas neutras (= 3).
+- Textos de avaliação ausentes foram excluídos.
 
+### **Descrição do dataset**
+- **Atributos principais:**
+  - `nota`: Nota do produto (variável contínua).
+  - `texto da avaliação`: Texto fornecido pelo cliente (variável categórica).
+  - `compra verificada`: Indica se a compra foi legítima.
+- **Transformações realizadas:**
+  - Criação da variável `sentiment`:
+    - `positive` para notas ≥ 4.
+    - `negative` para notas ≤ 2.
 
+---
 
-## Perguntas
- ( _As análises, respostas e soluções seguem em cada resposta respectiva._ )
-### A) Quais características dos clientes estão mais associadas ao cancelamento?
-[Resposta: 1](https://github.com/jcbertucci/datawarehouse-datasets/wiki/Resposta-1)
-### B) As ligações ao call center tem relação com churn?
-[Resposta: 2](https://github.com/jcbertucci/datawarehouse-datasets/wiki/Resposta-2)
-### C) Quais Estados estão mais associados ao churn?
-[Resposta: 3](https://github.com/jcbertucci/datawarehouse-datasets/wiki/Resposta-3)
-### D) Qual a relação entre os motivos de cancelamento e o churn?
-[Resposta: 4](https://github.com/jcbertucci/datawarehouse-datasets/wiki/Resposta-4)
+## **Preparação de Dados**
 
-## Base de Dados
-#### A base de dados definida possui 5 tabelas, (1) Fato e (4) de Dimensão e foram todas alocadas no GitHub:
+### **Divisão entre treino e teste**
+- **Treinamento:** 80% dos exemplos.
+- **Teste:** 20% dos exemplos.
 
-```https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimCliente.xlsx
- https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimAssinatura.xlsx
- https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimDataCallCenter.xlsx
- https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/DimEstados.xlsx
- https://raw.githubusercontent.com/jcbertucci/datawarehouse-datasets/main/Fato_Cancelamento.xlsx
-```
-## Modelagem, Relacionamentos e Catálogo
-[Modelagem](https://github.com/jcbertucci/datawarehouse-datasets/wiki/Modelagem,-Relacionamentos-e-Cat%C3%A1logo)
- 
-## ETL - código comentado
-[Cod_Comentado](https://github.com/jcbertucci/datawarehouse-datasets/wiki/C%C3%B3digo-Comentado)
+### **Uso de validação cruzada**
+Sim, utilizamos validação cruzada com `GridSearchCV` para garantir avaliação robusta durante a otimização.
 
+### **Transformações aplicadas**
+1. **Vetorização de Texto:**
+   - Representações numéricas com TF-IDF, considerando até 5000 palavras mais relevantes.
+2. **Tratamento de Valores Ausentes:**
+   - Linhas com textos ausentes ou sem notas foram removidas.
 
+### **Refinamento de atributos**
+- Apenas `texto da avaliação` foi usado como feature principal.
+- Colunas adicionais como `compra verificada` podem ser exploradas futuramente.
+
+---
+
+## **Modelagem e Treinamento**
+
+### **Algoritmos selecionados e justificativas**
+1. **Regressão Logística:**
+   - Escolhida pela simplicidade e interpretabilidade.
+   - Fornece uma baseline robusta para problemas de classificação binária.
+2. **Otimização de Hiperparâmetros:**
+   - Usamos `GridSearchCV` para ajustar:
+     - `C` (regularização).
+     - `solver` (algoritmo de otimização).
+
+### **Resultados do treinamento inicial**
+- Acurácia inicial: **84%** no conjunto de teste.
+
+### **Otimização e ajustes**
+- Melhores hiperparâmetros encontrados:
+  - `C=1`
+  - `solver='liblinear'`
+- Acurácia após otimização: **87%**.
+
+---
+
+## **Avaliação de Resultados**
+
+### **Métricas utilizadas**
+1. **Acurácia:**
+   - Percentual de predições corretas.
+2. **F1-Score:**
+   - Média harmônica entre precisão e recall.
+3. **Curva ROC e AUC:**
+   - Mede a capacidade do modelo em distinguir entre classes.
+
+### **Análise de overfitting**
+- Desempenho consistente entre treino e teste:
+  - **Treino:** 88%
+  - **Teste:** 87%.
+- Não foi detectado overfitting significativo.
+
+### **Comparação de modelos**
+O modelo otimizado apresentou melhoria de 3% na acurácia em relação ao modelo inicial.
+
+### **Melhor solução encontrada**
+- Vetorização com TF-IDF e Regressão Logística otimizada forneceu:
+  - **Acurácia:** 87%.
+  - **AUC:** 0.90.
+
+---
+
+## **Conclusão**
+
+O trabalho demonstrou como usar **machine learning** para resolver problemas de classificação sentimental. A pipeline implementada é escalável e reutilizável, com resultados promissores. Futuras melhorias incluem:
+1. Exploração de atributos adicionais (ex.: `compra verificada`).
+2. Uso de modelos avançados como SVM ou Random Forest.
+3. Ajuste mais detalhado de hiperparâmetros.
+
+### **Resultados Finais**
+- **Acurácia:** 87%.
+- **AUC:** 0.90.
+
+Este pipeline é aplicável para análise de sentimentos em sistemas de e-commerce e redes sociais, permitindo monitoramento de percepções em tempo real. 🚀
