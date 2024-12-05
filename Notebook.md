@@ -1,5 +1,4 @@
-Acesse o >>>> [NOTEBOOK](https://databricks-prod-cloudfront.cloud.databricks.com/public/4027ec902e239c93eaaa8714f173bcfc/2119130910003572/3608314656485938/1632602246551414/latest.html)
-
+Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1RimiGtrMa7I82-9IPCuY3wDfB4ap_BUj#scrollTo=9vJ7PYJD71QH)
 ```
 # Instalar bibliotecas necessárias
 !pip install openpyxl
