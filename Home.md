@@ -59,7 +59,7 @@ Sim, utilizei validação cruzada com `GridSearchCV` para garantir avaliação r
    - Escolhida pela simplicidade e interpretabilidade.
    - Fornece uma baseline robusta para problemas de classificação binária.
 2. **Otimização de Hiperparâmetros:**
-   - Usamos `GridSearchCV` para ajustar:
+   - Usei `GridSearchCV` para ajustar:
      - `C` (regularização).
      - `solver` (algoritmo de otimização).
 
