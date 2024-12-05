@@ -38,7 +38,7 @@ Construir um modelo de machine learning capaz de classificar sentimentos (positi
 - **Teste:** 20% dos exemplos.
 
 ### **Uso de validação cruzada**
-Sim, utilizamos validação cruzada com `GridSearchCV` para garantir avaliação robusta durante a otimização.
+Sim, utilizei validação cruzada com `GridSearchCV` para garantir avaliação robusta durante a otimização.
 
 ### **Transformações aplicadas**
 1. **Vetorização de Texto:**
