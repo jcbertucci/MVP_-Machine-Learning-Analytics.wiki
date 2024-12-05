@@ -1,8 +1,8 @@
-# MVP - Engenharia de Dados 
-## Análise de Churn de Clientes
+# MVP - Machine Learning 
+## Classificação Sentimental com Machine Learning
 
 ## Objetivo
-Identificar os fatores que influenciam o churn e prever quais clientes têm maior probabilidade de cancelar suas assinaturas.
+Este projeto utiliza **Machine Learning** para realizar a **classificação sentimental** de avaliações de produtos. A seguir, detalhamos cada etapa da análise, desde o carregamento dos dados até o treinamento e avaliação do modelo.
 
 
 ### Nesta documentação você poderá navegar detalhadamente no pipeline,  terá acesso ao **Código Comentado**, ao  **Notebook** e **Código Completo**.<br>
