@@ -2,8 +2,9 @@
 
 Este projeto utiliza **Machine Learning** para realizar a **classificação sentimental** de avaliações de produtos. A seguir, detalhamos cada etapa da análise, desde o carregamento dos dados até o treinamento e avaliação do modelo.
 # 1. Importação de Bibliotecas
-# ========================================
+
 ```python
+!pip install squarify
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -16,9 +17,9 @@ from sklearn.pipeline import Pipeline
 import joblib
 import squarify
 ```
-# ========================================
+
 # 2. Carregamento do Dataset
-# ========================================
+
 ```python
 # URL do arquivo no GitHub
 url = 'https://raw.githubusercontent.com/jcbertucci/MVP_-Machine-Learning-Analytics/main/Amazon%20shoes%20.xlsx'
@@ -32,9 +33,8 @@ df = data.parse('amazon_uk_shoes_products_datase')
 print("Visualização inicial do dataset:")
 print(df.head())
 ```
-# ========================================
+
 # 3. Análise e Limpeza de Dados
-# ========================================
 ```python
 # Criando rótulos de sentimentos e removendo valores ausentes
 df = df[df['nota'].notnull() & df['texto da avaliação'].notnull()]
@@ -46,9 +46,8 @@ df.info()
 print("\nResumo Estatístico das Colunas Numéricas:")
 print(df.describe())
 ```
-# ========================================
+
 # 4. Visualizações Exploratórias
-# ========================================
 ```python
 # Distribuição das notas
 plt.figure(figsize=(8, 5))
@@ -69,25 +68,25 @@ sns.heatmap(df.isnull(), cbar=False, cmap='viridis', yticklabels=False)
 plt.title('Mapa de Valores Ausentes')
 plt.show()
 ```
-# ========================================
+
 # 5. Divisão do Dataset
-# ========================================
+
 ```python
 X = df['texto da avaliação']
 y = df['sentiment']
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42, stratify=y)
 ```
-# ========================================
+
 # 6. Vetorização dos Textos
-# ========================================
+
 ```python
 vectorizer = TfidfVectorizer(stop_words='english', max_features=5000)
 X_train_vec = vectorizer.fit_transform(X_train)
 X_test_vec = vectorizer.transform(X_test)
 ```
-# ========================================
+
 # 7. Treinamento e Avaliação do Modelo
-# ========================================
+
 ```python
 model = LogisticRegression(max_iter=1000, random_state=42)
 model.fit(X_train_vec, y_train)
@@ -99,9 +98,9 @@ sns.heatmap(conf_matrix, annot=True, fmt='d', cmap='Blues', xticklabels=['Negati
 plt.title('Matriz de Confusão')
 plt.show()
 ```
-# ========================================
+
 # 8. Otimização de Hiperparâmetros
-# ========================================
+
 ```python
 param_grid = {'C': [0.1, 1, 10], 'solver': ['liblinear', 'lbfgs']}
 grid_search = GridSearchCV(LogisticRegression(max_iter=1000, random_state=42), param_grid, cv=5, scoring='accuracy')
@@ -113,9 +112,9 @@ y_pred_optimized = best_model.predict(X_test_vec)
 print("\nMelhores hiperparâmetros:", grid_search.best_params_)
 print("\nAcurácia após otimização:", accuracy_score(y_test, y_pred_optimized))
 ```
-# ========================================
+
 # 9. Avaliação Avançada (Curva ROC)
-# ========================================
+
 ```python
 y_test_prob = best_model.predict_proba(X_test_vec)[:, 1]
 fpr, tpr, thresholds = roc_curve(y_test, y_test_prob, pos_label='positive')
@@ -130,9 +129,9 @@ plt.ylabel('Taxa de Verdadeiros Positivos')
 plt.legend()
 plt.show()
 ```
-# ========================================
+
 # 10. Implementação com Pipeline
-# ========================================
+
 ```python
 pipeline = Pipeline([
     ('vectorizer', TfidfVectorizer(stop_words='english', max_features=5000)),
@@ -143,16 +142,16 @@ pipeline.fit(X_train, y_train)
 y_pipeline_pred = pipeline.predict(X_test)
 print("\nAcurácia usando Pipeline:", accuracy_score(y_test, y_pipeline_pred))
 ```
-# ========================================
+
 # 11. Salvando o Modelo Treinado
-# ========================================
+
 ```python
 joblib.dump(pipeline, 'sentiment_analysis_pipeline.pkl')
 print("\nModelo salvo como 'sentiment_analysis_pipeline.pkl'")
 ```
-# ========================================
+
 # 12. Treemap de Sentimentos
-# ========================================
+
 ```python
 data = {
     "word": ["love", "perfect", "great", "comfortable", "poor", "bad", "terrible", "awful"],
