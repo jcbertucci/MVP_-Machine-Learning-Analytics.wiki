@@ -1,4 +1,6 @@
-# ========================================
+# Classificação Sentimental com Machine Learning
+
+Este projeto utiliza **Machine Learning** para realizar a **classificação sentimental** de avaliações de produtos. A seguir, detalhamos cada etapa da análise, desde o carregamento dos dados até o treinamento e avaliação do modelo.
 # 1. Importação de Bibliotecas
 # ========================================
 ```python
