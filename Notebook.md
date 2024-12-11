@@ -1,5 +1,5 @@
 Acesse o >>>> [NOTEBOOK](https://colab.research.google.com/drive/1uiw0wxDuI2TOqjUlw0cT_Pdx7BVVApe-?usp=sharing) //
-[NOTEBOOK_GITHUB](https://github.com/jcbertucci/MVP_-Machine-Learning-Analytics/blob/main/MVP_PUC_Machine_Learning.ipynb)
+[NOTEBOOK_GITHUB](https://github.com/jcbertucci/MVP-Sprint-Machine-Learning-Analytics-40530010056_20240_02-/blob/main/Machine_Learning_%26_Analytics_(40530010056_20240_02).ipynb)
 ```# 1. Importação de Bibliotecas
 # ========================================
 # Importa as bibliotecas necessárias para manipulação de dados, visualização, modelagem e salvamento.
