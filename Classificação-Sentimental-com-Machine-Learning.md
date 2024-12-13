@@ -20,8 +20,8 @@ Construir um modelo de machine learning capaz de classificar sentimentos (positi
 - Dataset obtido de repositório público no GitHub.
 - Apenas avaliações com notas ≥ 4 ou ≤ 2 foram usadas, descartando notas neutras (= 3).
 - Textos de avaliação ausentes foram excluídos.
-
-### **Descrição do dataset**
+---
+### B) **Descrição do dataset**
 - **Atributos principais:**
   - `nota`: Nota do produto (variável contínua).
   - `texto da avaliação`: Texto fornecido pelo cliente (variável categórica).
@@ -33,7 +33,7 @@ Construir um modelo de machine learning capaz de classificar sentimentos (positi
 
 ---
 
-## **Preparação de Dados**
+## C) **Preparação de Dados**
 
 ### **Divisão entre treino e teste**
 - **Treinamento:** 80% dos exemplos.
@@ -54,7 +54,35 @@ Sim, utilizei validação cruzada com `GridSearchCV` para garantir avaliação r
 
 ---
 
-## **Modelagem e Treinamento**
+# D) **Modelagem e Treinamento**
+## * Selecione os algoritmos mais indicados para o problema e dataset escolhidos, justificando as suas escolhas.
+<b>_Respondido_: Foi utilizada a Regressão Logística, justificada por sua simplicidade, interpretabilidade e eficiência em problemas de classificação binária.
+
+## * Há algum ajuste inicial para os hiperparâmetros?
+<b>_Respondido_: Sim. A otimização inicial foi realizada usando GridSearchCV, ajustando os hiperparâmetros C (regularização) e solver (algoritmo de otimização).
+## * É possível otimizar os hiperparâmetros de algum dos modelos? Se sim, faça-o, justificando todas as escolhas.
+<b>_Respondido_: Sim. A otimização foi realizada com GridSearchCV, e os melhores hiperparâmetros foram identificados (C=10 e solver='lbfgs'). O impacto positivo na acurácia foi destacado.
+
+## * O modelo foi devidamente treinado? Foi observado problema de underfitting?
+<b>_Respondido_: Sim. O modelo foi treinado com os dados vetorizados (TF-IDF) e não houve evidência de underfitting, já que o desempenho nos dados de treino e teste foi consistente.
+## * Há algum método avançado ou mais complexo que possa ser avaliado?
+<b>_Respondido_: Sim, os métodos avançados foram implementados e avaliados no trabalho, incluindo SVM (Support Vector Machines) e Random Forest. A análise mostrou que:
+
+SVM (Support Vector Machines) apresentou uma acurácia de 0.8846, demonstrando bom desempenho na classificação dos dados. Este modelo é conhecido por lidar bem com dados de alta dimensionalidade, como os vetores TF-IDF, mas possui maior custo computacional.
+
+Random Forest, por sua vez, obteve uma acurácia de 0.8830. Este modelo, baseado em árvores de decisão, apresentou resultados semelhantes ao SVM, mas também adiciona a vantagem de reduzir overfitting, especialmente em datasets maiores e mais complexos.
+
+Comparativamente, a Regressão Logística Otimizada continua sendo a melhor escolha, com uma acurácia de 0.9056, destacando-se entre os métodos utilizados. Os resultados demonstram que métodos avançados como SVM e Random Forest são opções válidas para expandir o trabalho ou em cenários onde os dados possuam características diferentes.
+
+## * Posso criar um comitê de modelos diferentes para o problema (ensembles)?
+<b>_Respondido_:Sim, o ensemble foi implementado utilizando um Voting Classifier com os três modelos principais: Regressão Logística, SVM e Random Forest. O resultado obtido foi:
+
+Acurácia do Ensemble (Voting Classifier): 0.8999
+O ensemble demonstrou desempenho consistente, embora ligeiramente inferior à Regressão Logística Otimizada individualmente. Isso pode ocorrer devido à combinação dos modelos individuais não ter trazido benefícios adicionais em relação ao modelo que já apresentava os melhores resultados.
+
+Além disso:
+
+O modelo de ensemble foi salvo corretamente como 'ensemble_sentiment_analysis.pkl', garantindo sua reutilização futura.
 
 ### **Algoritmos selecionados e justificativas**
 1. **Regressão Logística:**
